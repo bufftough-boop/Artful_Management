@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "User": {
+      "fields": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "baseCurrency": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "Expense": {
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "units": { "type": "number" },
+        "date": { "type": "string" },
+        "notes": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "Invoice": {
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "status": { "type": "string" },
+        "issueDate": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "paidDate": { "type": "string" },
+        "expectedPaymentDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "Salary": {
+      "fields": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "freelancerName": { "type": "string" },
+        "month": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "paymentDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "ProjectDocument": {
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "docNumber": { "type": "string" },
+        "estimateNumber": { "type": "string" },
+        "poNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "validUntil": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientAddress": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "gstPercent": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "currency": { "type": "string" },
+        "deliverables": { "type": "string" },
+        "timeline": { "type": "string" },
+        "commercialTerms": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/company/data": {
+      "description": "Shared company root document for Artfulnest financial records"
+    },
+    "/company/data/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Shared operating expenses for company partners"
+    },
+    "/company/data/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Shared client project billing and receivables"
+    },
+    "/company/data/salaries/{salaryId}": {
+      "schema": "Salary",
+      "description": "Shared freelancer salaries paid"
+    },
+    "/company/data/estimates/{docId}": {
+      "schema": "ProjectDocument",
+      "description": "Shared project estimates generated for clients"
+    },
+    "/company/data/project_invoices/{docId}": {
+      "schema": "ProjectDocument",
+      "description": "Shared final project invoices generated for clients"
+    },
+    "/users/{userId}": {
+      "allow": {
+        "read": "request.auth != null && request.auth.uid == userId",
+        "write": "request.auth != null && request.auth.uid == userId"
+      }
+    }
+  }
+}

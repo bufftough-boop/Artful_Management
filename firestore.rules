@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function: Strictly verify that the authenticated user's email matches one of the 4 approved partner emails
+    function isAuthorizedPartner() {
+      return request.auth != null &&
+        request.auth.token.email != null &&
+        (
+          request.auth.token.email.lower() == 'bufftough@gmail.com' ||
+          request.auth.token.email.lower() == 'prateekkaushik.2009@gmail.com' ||
+          request.auth.token.email.lower() == 'neha.sayana@gmail.com' ||
+          request.auth.token.email.lower() == '3dquil@gmail.com'
+        );
+    }
+
+    // Shared company collections: All 4 partners read and write the exact same live company data
+    match /company/data {
+      allow read, write: if isAuthorizedPartner();
+
+      match /expenses/{expenseId} {
+        allow read, write: if isAuthorizedPartner();
+      }
+
+      match /invoices/{invoiceId} {
+        allow read, write: if isAuthorizedPartner();
+      }
+
+      match /salaries/{salaryId} {
+        allow read, write: if isAuthorizedPartner();
+      }
+
+      match /estimates/{estimateId} {
+        allow read, write: if isAuthorizedPartner();
+      }
+
+      match /project_invoices/{docId} {
+        allow read, write: if isAuthorizedPartner();
+      }
+
+      match /{allSubcollections=**} {
+        allow read, write: if isAuthorizedPartner();
+      }
+    }
+
+    // Fallback user-scoped documents
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /{allSubcollections=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}

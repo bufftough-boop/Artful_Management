@@ -1,0 +1,6 @@
+{
+  "name": "Expense and Cash Flow Tracker",
+  "description": "Track expenses, freelance clients, invoices, cash flow forecast, and USD to INR conversions with real-time financial insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
