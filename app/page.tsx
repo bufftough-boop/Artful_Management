@@ -143,7 +143,31 @@ export default function Home() {
   }, [user]);
 
   // Auth actions
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+
+  const describeSignInError = (err: any): string => {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this site';
+    switch (err?.code) {
+      case 'auth/unauthorized-domain':
+        return `This website (${host}) is not yet allowed to use Google sign-in. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains, then try again.`;
+      case 'auth/popup-blocked':
+        return 'Your browser blocked the Google sign-in popup. Allow popups for this site (icon at the right of the address bar), then click the button again.';
+      case 'auth/popup-closed-by-user':
+      case 'auth/cancelled-popup-request':
+        return 'The Google sign-in window was closed before finishing. Please try again.';
+      case 'auth/operation-not-allowed':
+        return 'Google sign-in is turned off for this Firebase project. Enable it in Firebase Console → Authentication → Sign-in method.';
+      case 'auth/network-request-failed':
+        return 'Network error while contacting Google. Check your connection and try again.';
+      default:
+        return err?.message || 'Could not complete Google sign-in.';
+    }
+  };
+
   const handleSignIn = async () => {
+    setSignInError(null);
+    setIsSigningIn(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
       if (result.user && isAuthorizedEmail(result.user.email)) {
@@ -151,7 +175,11 @@ export default function Home() {
       }
     } catch (err: any) {
       console.warn('Google sign-in popup error or closed:', err);
-      showToast(err?.message || 'Could not complete Google sign-in.');
+      const message = describeSignInError(err);
+      setSignInError(message);
+      showToast(message);
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
@@ -453,7 +481,8 @@ export default function Home() {
               type="button"
               id="main-google-login-btn"
               onClick={handleSignIn}
-              className="w-full py-3.5 px-5 bg-white hover:bg-stone-100 text-stone-950 text-sm font-semibold rounded-2xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center space-x-3 group"
+              disabled={isSigningIn}
+              className="w-full py-3.5 px-5 bg-white hover:bg-stone-100 disabled:opacity-60 disabled:cursor-wait text-stone-950 text-sm font-semibold rounded-2xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center space-x-3 group"
             >
               {/* Google G SVG */}
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
@@ -474,8 +503,17 @@ export default function Home() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span>Continue with Google</span>
+              <span>{isSigningIn ? 'Opening Google sign-in…' : 'Continue with Google'}</span>
             </button>
+
+            {signInError && (
+              <div
+                role="alert"
+                className="mt-4 text-left text-xs leading-relaxed text-red-300 bg-red-950/40 border border-red-900/60 rounded-xl px-4 py-3"
+              >
+                {signInError}
+              </div>
+            )}
 
             {/* Whitelist and Security Indicators */}
             <div className="mt-7 pt-6 border-t border-stone-800/80 text-left space-y-2.5">
