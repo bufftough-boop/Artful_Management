@@ -714,8 +714,8 @@ export async function addExpense(
     await setDoc(docRef, newExpense);
     return id;
   } catch (err) {
-    console.warn('Firestore shared addExpense fallback:', err);
-    return id;
+    console.error('Firestore shared addExpense failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -740,7 +740,8 @@ export async function updateExpense(
     const docRef = doc(db, 'company', 'data', 'expenses', id);
     await setDoc(docRef, { ...updates, updatedAt: now }, { merge: true });
   } catch (err) {
-    console.warn('Firestore shared updateExpense fallback:', err);
+    console.error('Firestore shared updateExpense failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -757,7 +758,8 @@ export async function deleteExpense(userOrEmail: any, id: string): Promise<void>
     const docRef = doc(db, 'company', 'data', 'expenses', id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.warn('Firestore shared deleteExpense fallback:', err);
+    console.error('Firestore shared deleteExpense failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -790,8 +792,8 @@ export async function addInvoice(
     await setDoc(docRef, newInvoice);
     return id;
   } catch (err) {
-    console.warn('Firestore shared addInvoice fallback:', err);
-    return id;
+    console.error('Firestore shared addInvoice failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -816,7 +818,8 @@ export async function updateInvoice(
     const docRef = doc(db, 'company', 'data', 'invoices', id);
     await setDoc(docRef, { ...updates, updatedAt: now }, { merge: true });
   } catch (err) {
-    console.warn('Firestore shared updateInvoice fallback:', err);
+    console.error('Firestore shared updateInvoice failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -859,7 +862,8 @@ export async function deleteInvoice(userOrEmail: any, id: string): Promise<void>
     const docRef = doc(db, 'company', 'data', 'invoices', id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.warn('Firestore shared deleteInvoice fallback:', err);
+    console.error('Firestore shared deleteInvoice failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -892,8 +896,8 @@ export async function addSalary(
     await setDoc(docRef, newSalary);
     return id;
   } catch (err) {
-    console.warn('Firestore shared addSalary fallback:', err);
-    return id;
+    console.error('Firestore shared addSalary failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -919,7 +923,8 @@ export async function updateSalary(
     const docRef = doc(db, 'company', 'data', 'salaries', id);
     await setDoc(docRef, { ...safeUpdates, updatedAt: now }, { merge: true });
   } catch (err) {
-    console.warn('Firestore shared updateSalary fallback:', err);
+    console.error('Firestore shared updateSalary failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -936,7 +941,8 @@ export async function deleteSalary(userOrEmail: any, id: string): Promise<void> 
     const docRef = doc(db, 'company', 'data', 'salaries', id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.warn('Firestore shared deleteSalary fallback:', err);
+    console.error('Firestore shared deleteSalary failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 

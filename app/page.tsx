@@ -206,13 +206,25 @@ export default function Home() {
     }
   };
 
+  // Runs a shared-database save; on failure shows the error instead of a false success.
+  // rethrow=true keeps the calling form open so the user can retry.
+  const runSave = async (save: () => Promise<unknown>, successMessage: string, rethrow: boolean) => {
+    try {
+      await save();
+      showToast(successMessage);
+    } catch (err: any) {
+      console.error('Shared ledger save failed:', err);
+      showToast(err?.message || 'Could not save to the shared database. Please try again.');
+      if (rethrow) throw err;
+    }
+  };
+
   // CRUD Handlers: Shared Company Expenses
   const handleAddExpense = async (
     item: Omit<Expense, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
   ) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
-    await addExpense(user.email, item);
-    showToast('Company expense recorded to shared ledger');
+    await runSave(() => addExpense(user!.email!, item), 'Company expense recorded to shared ledger', true);
   };
 
   const handleUpdateExpense = async (id: string, updates: Partial<Expense>) => {
@@ -220,15 +232,13 @@ export default function Home() {
     setExpenses((prev) =>
       prev.map((e) => (e.id === id ? { ...e, ...updates, updatedAt: new Date().toISOString() } : e))
     );
-    await updateExpense(user.email, id, updates);
-    showToast('Company expense updated');
+    await runSave(() => updateExpense(user!.email!, id, updates), 'Company expense updated', true);
   };
 
   const handleDeleteExpense = async (id: string) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
     setExpenses((prev) => prev.filter((e) => e.id !== id));
-    await deleteExpense(user.email, id);
-    showToast('Expense removed from shared ledger');
+    await runSave(() => deleteExpense(user!.email!, id), 'Expense removed from shared ledger', false);
   };
 
   // CRUD Handlers: Shared Company Salaries
@@ -236,8 +246,7 @@ export default function Home() {
     item: Omit<SalaryPayment, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
   ) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
-    await addSalary(user.email, item);
-    showToast(`Salary payment to ${item.freelancerName} recorded in shared ledger`);
+    await runSave(() => addSalary(user!.email!, item), `Salary payment to ${item.freelancerName} recorded in shared ledger`, true);
   };
 
   const handleUpdateSalary = async (id: string, updates: Partial<SalaryPayment>) => {
@@ -245,15 +254,13 @@ export default function Home() {
     setSalaries((prev) =>
       prev.map((s) => (s.id === id ? { ...s, ...updates, updatedAt: new Date().toISOString() } : s))
     );
-    await updateSalary(user.email, id, updates);
-    showToast('Salary record updated');
+    await runSave(() => updateSalary(user!.email!, id, updates), 'Salary record updated', true);
   };
 
   const handleDeleteSalary = async (id: string) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
     setSalaries((prev) => prev.filter((s) => s.id !== id));
-    await deleteSalary(user.email, id);
-    showToast('Salary record removed');
+    await runSave(() => deleteSalary(user!.email!, id), 'Salary record removed', false);
   };
 
   // CRUD Handlers: Shared Company Client Billing
@@ -261,8 +268,7 @@ export default function Home() {
     item: Omit<Invoice, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
   ) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
-    await addInvoice(user.email, item);
-    showToast('Client project bill added to shared ledger');
+    await runSave(() => addInvoice(user!.email!, item), 'Client project bill added to shared ledger', true);
   };
 
   const handleUpdateInvoice = async (id: string, updates: Partial<Invoice>) => {
@@ -270,8 +276,7 @@ export default function Home() {
     setInvoices((prev) =>
       prev.map((i) => (i.id === id ? { ...i, ...updates, updatedAt: new Date().toISOString() } : i))
     );
-    await updateInvoice(user.email, id, updates);
-    showToast('Client bill updated');
+    await runSave(() => updateInvoice(user!.email!, id, updates), 'Client bill updated', true);
   };
 
   const handleMarkInvoicePaid = async (
@@ -294,8 +299,7 @@ export default function Home() {
           : i
       )
     );
-    await markInvoiceAsPaid(user.email, id, paidDate, depositedAmountINR);
-    showToast('Payment received! Credited actual INR deposit to shared accounting.');
+    await runSave(() => markInvoiceAsPaid(user!.email!, id, paidDate, depositedAmountINR), 'Payment received! Credited actual INR deposit to shared accounting.', true);
   };
 
   const handleMarkInvoiceUnpaid = async (id: string) => {
@@ -305,15 +309,13 @@ export default function Home() {
         i.id === id ? { ...i, status: 'unpaid', paidDate: null, depositedAmountINR: null } : i
       )
     );
-    await markInvoiceAsUnpaid(user.email, id);
-    showToast('Bill marked as pending in shared ledger');
+    await runSave(() => markInvoiceAsUnpaid(user!.email!, id), 'Bill marked as pending in shared ledger', false);
   };
 
   const handleDeleteInvoice = async (id: string) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
     setInvoices((prev) => prev.filter((i) => i.id !== id));
-    await deleteInvoice(user.email, id);
-    showToast('Client bill removed from shared ledger');
+    await runSave(() => deleteInvoice(user!.email!, id), 'Client bill removed from shared ledger', false);
   };
 
   // CRUD Handlers: Shared Project Estimates & Invoices
