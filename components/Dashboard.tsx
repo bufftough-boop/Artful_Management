@@ -8,8 +8,9 @@ import {
   CheckCircle2,
   Wallet,
   Users,
+  FileText,
 } from 'lucide-react';
-import { Expense, Invoice, SalaryPayment, Currency, ExchangeRateInfo } from '@/lib/types';
+import { Expense, Invoice, SalaryPayment, Currency, ExchangeRateInfo, ProjectDocument } from '@/lib/types';
 import { formatCurrency, convertCurrency } from '@/lib/currency';
 import { calculateCashFlowMetrics, getInvoiceDepositedINR } from '@/lib/calculations';
 import { AppTab } from '@/components/Navbar';
@@ -18,6 +19,7 @@ interface DashboardProps {
   expenses: Expense[];
   invoices: Invoice[];
   salaries: SalaryPayment[];
+  projectDocuments: ProjectDocument[];
   displayCurrency: Currency;
   usdToInrRate: number;
   rateInfo: ExchangeRateInfo | null;
@@ -32,6 +34,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   expenses,
   invoices,
   salaries,
+  projectDocuments,
   displayCurrency,
   usdToInrRate,
   rateInfo,
@@ -47,9 +50,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Secondary counterpart currency for dual display
   const secondaryCurrency: Currency = displayCurrency === 'USD' ? 'INR' : 'USD';
 
-  // Pending bills totals in both currencies (Incoming USD billing + Est. INR)
-  const pendingBillsUSD = metrics.pendingReceivablesUSD + metrics.overdueReceivablesUSD;
-  const pendingBillsINR = metrics.pendingReceivablesINR + metrics.overdueReceivablesINR;
+  // Lifetime estimates: sum of every estimate ever issued, in both currencies
+  const lifetimeEstimates = React.useMemo(() => {
+    const estimates = projectDocuments.filter((d) => d.type === 'estimate');
+    let usd = 0;
+    let inr = 0;
+    for (const est of estimates) {
+      const amount = Number(est.totalAmount) || 0;
+      usd += convertCurrency(amount, est.currency, 'USD', usdToInrRate);
+      inr += convertCurrency(amount, est.currency, 'INR', usdToInrRate);
+    }
+    return { usd, inr, count: estimates.length };
+  }, [projectDocuments, usdToInrRate]);
 
   // Unique count of freelancers paid
   const distinctFreelancers = React.useMemo(() => {
@@ -144,7 +156,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Primary Financial Metric Cards: Current Balance, Revenue (Deposited INR vs Billed USD), Expenses Paid, Salaries Paid, Incoming Bills */}
+      {/* Primary Financial Metric Cards: Current Balance, Revenue (Deposited INR vs Billed USD), Expenses Paid, Salaries Paid, Lifetime Estimates */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         {/* 1. Current Balance (Main Accounting in INR) */}
         <div className="p-4 bg-white border border-stone-200 rounded-2xl shadow-2xs relative flex flex-col justify-between">
@@ -328,47 +340,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* 5. Incoming / Pending Bills (Always Billed in USD, Estimated INR below) */}
+        {/* 5. Lifetime Estimates (sum of all estimates, USD with INR equivalent) */}
         <div className="p-4 bg-white border border-stone-200 rounded-2xl shadow-2xs relative flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between text-stone-500">
-              <span className="text-xs font-semibold text-blue-900">Incoming Bills</span>
+              <span className="text-xs font-semibold text-blue-900">Lifetime Estimates</span>
               <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                <Clock className="w-4 h-4" />
+                <FileText className="w-4 h-4" />
               </span>
             </div>
 
-            {/* Dual Currency Display: Incoming USD Billing primary, Est. INR secondary */}
             <div className="mt-2.5">
               <div className="flex items-baseline justify-between gap-1">
                 <span className="text-lg sm:text-xl font-bold font-mono tabular-nums tracking-tight text-blue-950">
-                  {formatCurrency(pendingBillsUSD, 'USD')}
+                  {formatCurrency(lifetimeEstimates.usd, 'USD')}
                 </span>
                 <span className="text-[10px] font-bold font-mono uppercase px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 shrink-0">
-                  USD Billing
+                  USD
                 </span>
               </div>
 
               <div className="mt-1.5 pt-1.5 border-t border-stone-100 flex items-baseline justify-between gap-1">
                 <span className="text-xs sm:text-sm font-semibold font-mono tabular-nums text-blue-800 truncate">
-                  Est. {formatCurrency(pendingBillsINR, 'INR')}
+                  {formatCurrency(lifetimeEstimates.inr, 'INR')}
                 </span>
                 <span className="text-[10px] font-bold font-mono uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 shrink-0">
-                  INR Est.
+                  INR
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between text-[11px]">
-            <span className="text-stone-500">
-              {metrics.unpaidInvoicesCount} pending
-            </span>
-            {metrics.overdueInvoicesCount > 0 && (
-              <span className="text-rose-700 font-semibold">
-                {metrics.overdueInvoicesCount} overdue
-              </span>
-            )}
+          <div className="mt-3 text-[11px] text-stone-500">
+            {lifetimeEstimates.count} estimate{lifetimeEstimates.count === 1 ? '' : 's'} issued
           </div>
         </div>
       </div>

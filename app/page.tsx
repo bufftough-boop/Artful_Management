@@ -584,6 +584,7 @@ export default function Home() {
             expenses={expenses}
             invoices={invoices}
             salaries={salaries}
+            projectDocuments={projectDocuments}
             displayCurrency={displayCurrency}
             usdToInrRate={currentRate}
             rateInfo={rateInfo}
