@@ -767,7 +767,8 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
                   // Dynamic row styling based on pairing
                   let rowClasses = 'hover:bg-stone-50/70 transition-colors bg-white';
                   if (pairRole === 'estimate-lead') {
-                    rowClasses = 'hover:bg-stone-50/80 transition-colors border-l-4 border-l-stone-900 bg-white';
+                    // Estimate already converted to an invoice: light green so it stands out
+                    rowClasses = 'hover:bg-emerald-100/70 transition-colors border-l-4 border-l-emerald-600 bg-emerald-50';
                   } else if (pairRole === 'invoice-follower') {
                     rowClasses = 'hover:bg-emerald-50/60 transition-colors border-l-4 border-l-emerald-500 bg-emerald-50/20';
                   }
