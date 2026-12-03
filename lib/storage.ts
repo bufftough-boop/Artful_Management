@@ -1072,24 +1072,7 @@ export function subscribeProjectDocuments(
         }
         callback(initial);
       } else {
-        // One-time recovery: documents this user created while saves were silently
-        // failing exist only in this browser. Upload any that the shared database lacks
-        // before the local copy is overwritten with the database contents.
-        const remoteIds = new Set(items.map((d) => d.id));
-        const unsynced = getLocalProjectDocuments().filter(
-          (d) =>
-            !remoteIds.has(d.id) &&
-            (d.id.startsWith('est_') || d.id.startsWith('inv_')) &&
-            d.createdByEmail?.toLowerCase() === email
-        );
-        for (const docItem of unsynced) {
-          try {
-            await setDoc(doc(collRef, docItem.id), docItem);
-            items.push(docItem);
-          } catch (err) {
-            console.error('Could not recover local-only document', docItem.docNumber, err);
-          }
-        }
+        // The shared database is the source of truth: replace this browser's copy.
         saveLocalProjectDocuments(items);
         callback(items);
       }
