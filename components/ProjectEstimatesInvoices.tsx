@@ -145,6 +145,16 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
     return `AN-INV-02651`;
   };
 
+  // Helper: invoice number implied by an estimate number, for pairing only.
+  // Unlike deriveInvoiceNumberFromEstimate it never falls back to a default
+  // (e.g. "tetetet" must not pair with the existing AN-INV-02651).
+  const impliedInvoiceNumber = (estDocNumber: string): string | null => {
+    if (!estDocNumber) return null;
+    if (estDocNumber.includes('EST')) return estDocNumber.replace(/EST/g, 'INV');
+    const match = estDocNumber.match(/\d+/);
+    return match ? `AN-INV-${match[0].padStart(5, '0')}` : null;
+  };
+
   // Helper: Get next standalone invoice number if created directly without an estimate
   const getNextStandaloneInvoiceNumber = (docs: ProjectDocument[]): string => {
     let highestNum = 2650;
@@ -260,7 +270,8 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
     thirtyDaysLater.setDate(today.getDate() + 30);
 
     // Matches user requirement: "when we hit 'To Invoice' button it should take the number from the estimate itself so it would look like AN-INV-02651"
-    const derivedInvNum = deriveInvoiceNumberFromEstimate(est.docNumber);
+    const derivedInvNum =
+      impliedInvoiceNumber(est.docNumber) ?? getNextStandaloneInvoiceNumber(documents);
 
     setDocNumber(derivedInvNum);
     setEstimateNumber(est.docNumber);
@@ -483,7 +494,7 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
               (inv.sourceEstimateId === doc.id ||
                 inv.estimateNumber === doc.docNumber ||
                 inv.docNumber === doc.convertedToInvoiceNumber ||
-                inv.docNumber === deriveInvoiceNumberFromEstimate(doc.docNumber))
+                inv.docNumber === impliedInvoiceNumber(doc.docNumber))
           );
           return {
             doc,
@@ -507,7 +518,7 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
               (est.id === doc.sourceEstimateId ||
                 est.docNumber === doc.estimateNumber ||
                 est.convertedToInvoiceNumber === doc.docNumber ||
-                deriveInvoiceNumberFromEstimate(est.docNumber) === doc.docNumber)
+                impliedInvoiceNumber(est.docNumber) === doc.docNumber)
           );
           return {
             doc,
@@ -547,7 +558,7 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
         const matchByRef = inv.estimateNumber && inv.estimateNumber === est.docNumber;
         const matchById = inv.sourceEstimateId && inv.sourceEstimateId === est.id;
         const matchByConverted = est.convertedToInvoiceNumber && est.convertedToInvoiceNumber === inv.docNumber;
-        const matchByDerived = deriveInvoiceNumberFromEstimate(est.docNumber) === inv.docNumber;
+        const matchByDerived = impliedInvoiceNumber(est.docNumber) === inv.docNumber;
         const invSeq = extractDocSequenceNumber(inv.docNumber);
         const matchBySeq = estSeq > 0 && invSeq === estSeq;
 
@@ -1063,7 +1074,7 @@ export const ProjectEstimatesInvoices: React.FC<ProjectEstimatesInvoicesProps> =
                         setEditorDocType('invoice');
                         if (!docNumber.startsWith('AN-INV-')) {
                           if (estimateNumber) {
-                            setDocNumber(deriveInvoiceNumberFromEstimate(estimateNumber));
+                            setDocNumber(impliedInvoiceNumber(estimateNumber) ?? getNextStandaloneInvoiceNumber(documents));
                           } else {
                             setDocNumber(getNextStandaloneInvoiceNumber(documents));
                           }
