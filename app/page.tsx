@@ -321,9 +321,14 @@ export default function Home() {
     docItem: Omit<ProjectDocument, 'id' | 'createdAt' | 'updatedAt'>
   ): Promise<string> => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return '';
-    const id = await addProjectDocument(user.email, docItem);
-    showToast(`${docItem.type === 'estimate' ? 'Estimate' : 'Invoice'} ${docItem.docNumber} created!`);
-    return id;
+    try {
+      const id = await addProjectDocument(user.email, docItem);
+      showToast(`${docItem.type === 'estimate' ? 'Estimate' : 'Invoice'} ${docItem.docNumber} saved to shared ledger!`);
+      return id;
+    } catch (err: any) {
+      showToast(err?.message || 'Could not save document.');
+      throw err;
+    }
   };
 
   const handleUpdateProjectDocument = async (id: string, updates: Partial<ProjectDocument>) => {
@@ -331,15 +336,24 @@ export default function Home() {
     setProjectDocuments((prev) =>
       prev.map((d) => (d.id === id ? { ...d, ...updates, updatedAt: new Date().toISOString() } : d))
     );
-    await updateProjectDocument(user.email, id, updates);
-    showToast('Document updated');
+    try {
+      await updateProjectDocument(user.email, id, updates);
+      showToast('Document updated');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not update document.');
+      throw err;
+    }
   };
 
   const handleDeleteProjectDocument = async (id: string) => {
     if (!user?.email || !isAuthorizedEmail(user.email)) return;
     setProjectDocuments((prev) => prev.filter((d) => d.id !== id));
-    await deleteProjectDocument(user.email, id);
-    showToast('Document removed');
+    try {
+      await deleteProjectDocument(user.email, id);
+      showToast('Document removed');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not delete document.');
+    }
   };
 
   const currentRate = rateInfo?.rates?.INR ?? DEFAULT_USD_TO_INR_RATE;

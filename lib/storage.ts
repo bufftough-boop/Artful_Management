@@ -1106,15 +1106,14 @@ export async function addProjectDocument(
     updatedAt: now,
   };
 
-  saveLocalProjectDocuments([newDoc, ...current]);
-
   try {
     const docRef = doc(db, 'company', 'data', 'project_documents', id);
     await setDoc(docRef, newDoc);
+    saveLocalProjectDocuments([newDoc, ...current]);
     return id;
   } catch (err) {
-    console.warn('Firestore shared addProjectDocument fallback:', err);
-    return id;
+    console.error('Firestore shared addProjectDocument failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -1137,7 +1136,8 @@ export async function updateProjectDocument(
     const docRef = doc(db, 'company', 'data', 'project_documents', id);
     await setDoc(docRef, { ...updates, updatedAt: now }, { merge: true });
   } catch (err) {
-    console.warn('Firestore shared updateProjectDocument fallback:', err);
+    console.error('Firestore shared updateProjectDocument failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
@@ -1154,7 +1154,8 @@ export async function deleteProjectDocument(userOrEmail: any, id: string): Promi
     const docRef = doc(db, 'company', 'data', 'project_documents', id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.warn('Firestore shared deleteProjectDocument fallback:', err);
+    console.error('Firestore shared deleteProjectDocument failed:', err);
+    throw new Error(`Could not save to the shared database: ${(err as any)?.message || err}`);
   }
 }
 
