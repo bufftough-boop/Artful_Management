@@ -19,9 +19,10 @@ export const DEFAULT_COMPANY_PROFILE = {
   defaultInvoiceCommercialTerms: `• Final Invoice
 • Payment: 100% within 30 days of invoice date
 • Wire Transfer / ACH directly to the HDFC Bank account detailed below.`,
-  defaultDeliverables: 'List key deliverables, formats and specifications.',
+  defaultDeliverables: 'All working files.',
   defaultInvoiceDeliverables: 'All final files delivered',
-  defaultTimeline: 'Estimated production time: XX working days from project confirmation and receipt of all required assets.',
+  // Blank by default; the Timeline section is left off the PDF when empty.
+  defaultTimeline: '',
 };
 
 export const SAMPLE_PROJECT_DOCUMENTS = [
