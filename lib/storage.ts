@@ -1051,6 +1051,25 @@ export function subscribeProjectDocuments(
   const collRef = collection(db, 'company', 'data', 'project_documents');
   const q = query(collRef, orderBy('createdAt', 'desc'));
 
+  // Deleted-document markers: an outdated copy of the app left open somewhere can
+  // re-upload a document right after it is deleted. Anything marked deleted stays hidden.
+  let deletedIds = new Set<string>();
+  let latestItems: ProjectDocument[] | null = null;
+  const emit = () => {
+    if (!latestItems) return;
+    const visible = latestItems.filter((d) => !deletedIds.has(d.id));
+    saveLocalProjectDocuments(visible);
+    callback(visible);
+  };
+  const unsubscribeDeleted = onSnapshot(
+    collection(db, 'company', 'data', 'deleted_project_documents'),
+    (snapshot) => {
+      deletedIds = new Set(snapshot.docs.map((d) => d.id));
+      emit();
+    },
+    (err) => console.warn('Firestore deleted_project_documents subscription notice:', err)
+  );
+
   const unsubscribe = onSnapshot(
     q,
     async (snapshot) => {
@@ -1073,8 +1092,8 @@ export function subscribeProjectDocuments(
         callback(initial);
       } else {
         // The shared database is the source of truth: replace this browser's copy.
-        saveLocalProjectDocuments(items);
-        callback(items);
+        latestItems = items;
+        emit();
       }
     },
     (err) => {
@@ -1086,6 +1105,7 @@ export function subscribeProjectDocuments(
   return () => {
     localDocumentListeners.delete(callback);
     unsubscribe();
+    unsubscribeDeleted();
   };
 }
 
@@ -1158,6 +1178,12 @@ export async function deleteProjectDocument(userOrEmail: any, id: string): Promi
   saveLocalProjectDocuments(current.filter((d) => d.id !== id));
 
   try {
+    // Record the deletion first so the document stays hidden even if an outdated
+    // copy of the app re-uploads it.
+    await setDoc(doc(db, 'company', 'data', 'deleted_project_documents', id), {
+      deletedAt: new Date().toISOString(),
+      deletedByEmail: email,
+    });
     const docRef = doc(db, 'company', 'data', 'project_documents', id);
     await deleteDoc(docRef);
   } catch (err) {
